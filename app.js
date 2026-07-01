@@ -248,21 +248,20 @@ async function fetchFromGoogleSheets(url) {
       const displayVal = valNum + (meta.unit === "%" || meta.unit.startsWith("%") ? "%" : "");
       
       let trend = "stable";
-      let changeText = "No previous period";
+      let changeText = "No previous data";
       
       if (previous) {
-        const diff = valNum - previous.value;
-        const diffAbs = Math.abs(diff).toFixed(2);
+        const prevFormattedDate = formatDisplayDate(previous.date);
+        const prevDisplayVal = formatIndicatorValue(previous.value, key) + (meta.unit === "%" || meta.unit.startsWith("%") ? "%" : "");
+        changeText = `${prevDisplayVal}, ${prevFormattedDate}`;
         
+        const diff = valNum - previous.value;
         if (diff > 0.005) {
           trend = "up";
-          changeText = `+${diffAbs} ${meta.unit.replace('% ', '')} vs previous period`;
         } else if (diff < -0.005) {
           trend = "down";
-          changeText = `-${diffAbs} ${meta.unit.replace('% ', '')} vs previous period`;
         } else {
           trend = "stable";
-          changeText = `Unchanged vs previous period`;
         }
       }
 
@@ -389,6 +388,36 @@ function splitCSVLine(line) {
 function renderDashboard() {
   Object.keys(dashboardData).forEach(key => {
     const data = dashboardData[key];
+    const meta = indicatorMetadata[key];
+
+    // Recalculate values dynamically to enforce consistent decimal formatting
+    if (data.history && data.history.length > 0) {
+      const sortedHistory = [...data.history].sort((a, b) => a.date.localeCompare(b.date));
+      const latest = sortedHistory[sortedHistory.length - 1];
+      const previous = sortedHistory.length > 1 ? sortedHistory[sortedHistory.length - 2] : null;
+
+      const latestFormatted = formatIndicatorValue(latest.value, key);
+      data.currentValue = latestFormatted + (meta.unit === "%" || meta.unit.startsWith("%") ? "%" : "");
+
+      if (previous) {
+        const prevFormattedDate = formatDisplayDate(previous.date);
+        const prevFormattedVal = formatIndicatorValue(previous.value, key);
+        const prevDisplayVal = prevFormattedVal + (meta.unit === "%" || meta.unit.startsWith("%") ? "%" : "");
+        data.change = `${prevDisplayVal}, ${prevFormattedDate}`;
+
+        const diff = latest.value - previous.value;
+        if (diff > 0.005) {
+          data.trend = "up";
+        } else if (diff < -0.005) {
+          data.trend = "down";
+        } else {
+          data.trend = "stable";
+        }
+      } else {
+        data.change = "No previous data";
+        data.trend = "stable";
+      }
+    }
     
     // Update value element
     const valEl = document.getElementById(`val-${key}`);
@@ -433,7 +462,7 @@ function renderDashboard() {
     }
 
     // Render Sparklines
-    renderSparkline(`spark-${key}`, data.history, data.trend, indicatorMetadata[key].color);
+    renderSparkline(`spark-${key}`, data.history, data.trend, meta.color);
   });
 }
 
@@ -521,9 +550,10 @@ function showDetailView(key) {
   const reversedHistory = [...data.history].reverse();
   reversedHistory.forEach(item => {
     const tr = document.createElement("tr");
+    const formattedVal = formatIndicatorValue(item.value, data.key);
     tr.innerHTML = `
       <td>${item.date}</td>
-      <td style="font-weight: 600;">${item.value}${data.unit.includes('%') ? '%' : ''}</td>
+      <td style="font-weight: 600;">${formattedVal}${data.unit.includes('%') ? '%' : ''}</td>
     `;
     tbody.appendChild(tr);
   });
@@ -589,7 +619,19 @@ function renderChart(data) {
           borderWidth: 1,
           padding: 12,
           cornerRadius: 8,
-          font: { family: "Plus Jakarta Sans" }
+          font: { family: "Plus Jakarta Sans" },
+          callbacks: {
+            label: function(context) {
+              let label = context.dataset.label || '';
+              if (label) {
+                label += ': ';
+              }
+              if (context.parsed.y !== null) {
+                label += formatIndicatorValue(context.parsed.y, data.key) + (data.unit.includes('%') ? '%' : ' ' + data.unit);
+              }
+              return label;
+            }
+          }
         }
       },
       scales: {
@@ -672,4 +714,14 @@ function formatDisplayDate(dateStr) {
   }
   
   return dateStr;
+}
+
+// Format values dynamically to 1 decimal place, except for OPR which gets 2 decimal places
+function formatIndicatorValue(val, key) {
+  const num = parseFloat(val);
+  if (isNaN(num)) return val;
+  if (key === "opr") {
+    return num.toFixed(2);
+  }
+  return num.toFixed(1);
 }
