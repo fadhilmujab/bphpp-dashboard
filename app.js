@@ -5,7 +5,7 @@
 
 // Application State
 let dashboardData = {};
-let currentSheetUrl = null;
+const currentSheetUrl = "https://docs.google.com/spreadsheets/d/1C9uWjSb1QvYW7nS9eHNzHxxMbvzG4pQ2ItJpveNtbb4/edit?usp=sharing";
 let activeChart = null;
 
 // Predefined metadata for the 12 indicators (descriptions, units, etc.)
@@ -109,55 +109,6 @@ function setupEventListeners() {
   // Refresh data trigger
   document.getElementById("refresh-btn").addEventListener("click", loadData);
 
-  // Settings Modal controls
-  const settingsBtn = document.getElementById("settings-btn");
-  const settingsModal = document.getElementById("settings-modal");
-  const closeSettings = document.getElementById("close-settings");
-  const saveSettingsBtn = document.getElementById("save-settings-btn");
-  const useMockBtn = document.getElementById("use-mock-btn");
-
-  const openSettings = () => {
-    document.getElementById("sheet-url-input").value = currentSheetUrl || "";
-    settingsModal.classList.add("active");
-    settingsModal.setAttribute("aria-hidden", "false");
-  };
-
-  const closeSettingsModal = () => {
-    settingsModal.classList.remove("active");
-    settingsModal.setAttribute("aria-hidden", "true");
-  };
-
-  settingsBtn.addEventListener("click", openSettings);
-  document.getElementById("data-status-badge").addEventListener("click", openSettings);
-  closeSettings.addEventListener("click", closeSettingsModal);
-  
-  // Close modal when clicking on dark backdrop
-  settingsModal.addEventListener("click", (e) => {
-    if (e.target === settingsModal) closeSettingsModal();
-  });
-
-  // Save Settings trigger
-  saveSettingsBtn.addEventListener("click", () => {
-    const inputUrl = document.getElementById("sheet-url-input").value.trim();
-    if (inputUrl) {
-      localStorage.setItem("google_sheet_csv_url", inputUrl);
-      currentSheetUrl = inputUrl;
-      closeSettingsModal();
-      loadData();
-    } else {
-      alert("Please enter a valid URL or click 'Reset to Mock Data'");
-    }
-  });
-
-  // Reset/Use Mock Data trigger
-  useMockBtn.addEventListener("click", () => {
-    localStorage.removeItem("google_sheet_csv_url");
-    currentSheetUrl = null;
-    document.getElementById("sheet-url-input").value = "";
-    closeSettingsModal();
-    loadData();
-  });
-
   // Detail Modal controls
   const detailModal = document.getElementById("detail-modal");
   const closeDetail = document.getElementById("close-detail");
@@ -176,10 +127,9 @@ function setupEventListeners() {
     if (e.target === detailModal) closeDetailModal();
   });
 
-  // Esc key closure for both modals
+  // Esc key closure for detail modal
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
-      closeSettingsModal();
       closeDetailModal();
     }
   });
@@ -204,17 +154,12 @@ function setupEventListeners() {
 // -------------------------------------------------------------
 async function loadData() {
   updateStatusUI("loading", "Updating data...");
-  currentSheetUrl = localStorage.getItem("google_sheet_csv_url");
 
   try {
-    if (currentSheetUrl) {
-      await fetchFromGoogleSheets(currentSheetUrl);
-    } else {
-      await fetchMockData();
-    }
+    await fetchFromGoogleSheets(currentSheetUrl);
   } catch (error) {
     console.error("Data load failed: ", error);
-    updateStatusUI("error", "Sync Error (Click to check settings)");
+    updateStatusUI("error", "Sync Error (Check Connection)");
     // Load mock data as fallback on error
     await fetchMockData(true);
   }
@@ -447,7 +392,25 @@ function renderDashboard() {
     
     // Update value element
     const valEl = document.getElementById(`val-${key}`);
-    if (valEl) valEl.textContent = data.currentValue;
+    if (valEl) {
+      valEl.textContent = data.currentValue;
+      
+      // Dynamically create or update date element next to value
+      let latestDateStr = "";
+      if (data.history && data.history.length > 0) {
+        latestDateStr = data.history[data.history.length - 1].date;
+      }
+      const formattedDate = formatDisplayDate(latestDateStr);
+
+      let dateEl = valEl.parentNode.querySelector('.card-date');
+      if (!dateEl) {
+        dateEl = document.createElement('span');
+        dateEl.className = 'card-date';
+        // Insert after valEl
+        valEl.parentNode.insertBefore(dateEl, valEl.nextSibling);
+      }
+      dateEl.textContent = formattedDate ? " " + formattedDate : "";
+    }
 
     // Update change description
     const changeEl = document.getElementById(`change-${key}`);
@@ -684,4 +647,29 @@ function updateStatusUI(status, text) {
     // Add temporary loading animations if needed
     badge.classList.add("status-mock");
   }
+}
+
+// Format raw date strings into human-readable dashboard formats
+function formatDisplayDate(dateStr) {
+  if (!dateStr) return "";
+  
+  // YYYY-MM (e.g. 2026-05) -> MM-YYYY (e.g. 05-2026)
+  const monthlyMatch = dateStr.match(/^(\d{4})-(\d{2})$/);
+  if (monthlyMatch) {
+    return `${monthlyMatch[2]}-${monthlyMatch[1]}`;
+  }
+  
+  // YYYY-MM-DD (e.g. 2026-05-01) -> MM-YYYY (e.g. 05-2026)
+  const fullMatch = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (fullMatch) {
+    return `${fullMatch[2]}-${fullMatch[1]}`;
+  }
+  
+  // YYYY-QX (e.g. 2026-Q2) -> QX YYYY (e.g. Q2 2026)
+  const quarterlyMatch = dateStr.match(/^(\d{4})-Q(\d)$/i);
+  if (quarterlyMatch) {
+    return `Q${quarterlyMatch[2]} ${quarterlyMatch[1]}`;
+  }
+  
+  return dateStr;
 }

@@ -29,15 +29,12 @@
         <p class="subtitle">Owned by BPHPP. It shows live data synchronization via Google Drive / Sheets</p>
       </div>
       <div class="header-right">
-        <div id="data-status-badge" class="status-badge status-mock" title="Click to open settings">
+        <div id="data-status-badge" class="status-badge status-live">
           <span class="status-dot"></span>
-          <span id="data-status-text">Using Local Mock Data</span>
+          <span id="data-status-text">Syncing Live Data...</span>
         </div>
         <button id="refresh-btn" class="icon-button" title="Refresh Live Data" aria-label="Refresh Data">
           <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
-        </button>
-        <button id="settings-btn" class="icon-button" title="Configure Live Google Sheet" aria-label="Settings">
-          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         </button>
       </div>
     </header>
@@ -259,40 +256,7 @@
     </footer>
   </div>
 
-  <!-- Settings Modal (Glassmorphic Overlay) -->
-  <div id="settings-modal" class="modal-overlay" aria-hidden="true">
-    <div class="modal-content glass-panel">
-      <button class="modal-close" id="close-settings" aria-label="Close settings">&times;</button>
-      <h2>⚙️ Google Sheets Integration</h2>
-      
-      <div class="modal-body-section">
-        <p>Sync your dashboard with live data stored in a Google Sheet. Follow the instructions below to link your spreadsheet:</p>
-        
-        <ol class="instructions-list">
-          <li>Create a Google Sheet and share it as <strong>"Anyone with the link can view"</strong> (click Share in top right). No need to publish it to the web!</li>
-          <li>For each indicator you want to customize, create a sheet tab named exactly after its key (e.g. <code>headline_inflation</code>, <code>bci</code>, <code>iksh</code>).</li>
-          <li>In each tab, create two columns named **<code>date</code>** and **<code>value</code>**.
-            <ul>
-              <li><strong>date:</strong> Use <code>YYYY-MM</code> (monthly) or <code>YYYY-QX</code> (quarterly) formats.</li>
-              <li><strong>value:</strong> Numerical value (e.g., <code>2.00</code>, <code>104.5</code>).</li>
-            </ul>
-          </li>
-          <li>Copy your Google Sheets browser URL (e.g., <code>https://docs.google.com/spreadsheets/d/.../edit#gid=0</code>) and paste it below.</li>
-          <li>Missing tabs will automatically fall back to realistic mock data so you can build your spreadsheet tab-by-tab!</li>
-        </ol>
-      </div>
 
-      <div class="form-group">
-        <label for="sheet-url-input">Google Sheet URL:</label>
-        <input type="url" id="sheet-url-input" placeholder="https://docs.google.com/spreadsheets/d/SPREADSHEET_ID/edit" autocomplete="off">
-      </div>
-
-      <div class="modal-actions">
-        <button id="use-mock-btn" class="btn btn-secondary">Reset to Mock Data</button>
-        <button id="save-settings-btn" class="btn btn-primary">Save and Sync</button>
-      </div>
-    </div>
-  </div>
 
   <!-- Detail Modal (Interactive Historical Chart) -->
   <div id="detail-modal" class="modal-overlay" aria-hidden="true">
