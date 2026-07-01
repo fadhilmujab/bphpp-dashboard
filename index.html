@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BPHPP Dashboard | Live Tracker</title>
+  <meta name="description" content="Real-time Malaysian macroeconomic indicators dashboard synced with live Google Sheets data. Tracks inflation, rates, trade, and cost of living.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <!-- Chart.js CDN for interactive historical charts -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <!-- Decorative background elements for premium HSL glows -->
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
+  <div class="bg-glow bg-glow-3"></div>
+
+  <div class="app-container">
+    <!-- Header Section -->
+    <header class="app-header">
+      <div class="header-left">
+        <div class="logo-area">
+          <span class="logo-icon">📊</span>
+          <h1>BPHPP Dashboard</h1>
+        </div>
+        <p class="subtitle">Owned by BPHPP. It shows live data synchronization via Google Drive / Sheets</p>
+      </div>
+      <div class="header-right">
+        <div id="data-status-badge" class="status-badge status-mock" title="Click to open settings">
+          <span class="status-dot"></span>
+          <span id="data-status-text">Using Local Mock Data</span>
+        </div>
+        <button id="refresh-btn" class="icon-button" title="Refresh Live Data" aria-label="Refresh Data">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+        </button>
+        <button id="settings-btn" class="icon-button" title="Configure Live Google Sheet" aria-label="Settings">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Dashboard Grid (3 Rows x 4 Columns) -->
+    <main class="dashboard-grid">
+      <!-- Row 1 -->
+      <div class="card" id="card-headline_inflation" tabindex="0">
+        <div class="card-inner">
+          <div class="card-header">
+            <span class="card-code">CPI</span>
+           </div>
+          <h3 class="card-name">Headline Inflation</h3>
+          <div class="card-body">
+            <div class="card-value-container">
+              <span class="card-value" id="val-headline_inflation">--</span>
+              <span class="card-trend" id="trend-headline_inflation"></span>
+            </div>
+            <span class="card-change" id="change-headline_inflation">--</span>
+          </div>
+          <div class="card-sparkline-container" id="spark-headline_inflation"></div>
+        </div>
+      </div>
+
+      <div class="card" id="card-core_inflation" tabindex="0">
+        <div class="card-inner">
+          <div class="card-header">
+            <span class="card-code">Core</span>
+          </div>
+          <h3 class="card-name">Core Inflation</h3>
+          <div class="card-body">
+            <div class="card-value-container">
+              <span class="card-value" id="val-core_inflation">--</span>
+              <span class="card-trend" id="trend-core_inflation"></span>
+            </div>
+            <span class="card-change" id="change-core_inflation">--</span>
+          </div>
+          <div class="card-sparkline-container" id="spark-core_inflation"></div>
+        </div>
+      </div>
+
+      <div class="card" id="card-ppi" tabindex="0">
+        <div class="card-inner">
+          <div class="card-header">
+            <span class="card-code">PPI</span>
+          </div>
+          <h3 class="card-name">Producer Price Index</h3>
+          <div class="card-body">
+            <div class="card-value-container">
+              <span class="card-value" id="val-ppi">--</span>
+              <span class="card-trend" id="trend-ppi"></span>
+            </div>
+            <span class="card-change" id="change-ppi">--</span>
+          </div>
+          <div class="card-sparkline-container" id="spark-ppi"></div>
+        </div>
+      </div>
+
+      <div class="card" id="card-bci" tabindex="0">
+        <div class="card-inner">
+          <div class="card-header">
+            <span class="card-code">BCI</span>
+          </div>
+          <h3 class="card-name">Building Cost Index</h3>
+          <div class="card-body">
+            <div class="card-value-container">
+              <span class="card-value" id="val-bci">--</span>
+              <span class="card-trend" id="trend-bci"></span>
+            </div>
+            <span class="card-change" id="change-bci">--</span>
+          </div>
+          <div class="card-sparkline-container" id="spark-bci"></div>
+        </div>
+      </div>
+
+      <!-- Row 2 -->
+      <div class="card" id="card-sppi" tabindex="0">
+        <div class="card-inner">
+          <div class="card-header">
+            <span class="card-code">SPPI</span>
+          </div>
+          <h3 class="card-name">Services PPI</h3>
+          <div class="card-body">
+            <div class="card-value-container">
+              <span class="card-value" id="val-sppi">--</span>
+              <span class="card-trend" id="trend-sppi"></span>
+            </div>
+            <span class="card-change" id="change-sppi">--</span>
+          </div>
+          <div class="card-sparkline-container" id="spark-sppi"></div>
+        </div>
+      </div>
+
+      <div class="card" id="card-rental_index" tabindex="0">
+        <div class="card-inner">
+          <div class="card-header">
+            <span class="card-code">Rent</span>
+          </div>
+          <h3 class="card-name">Rental Index</h3>
+          <div class="card-body">
+            <div class="card-value-container">
+              <span class="card-value" id="val-rental_index">--</span>
+              <span class="card-trend" id="trend-rental_index"></span>
+            </div>
+            <span class="card-change" id="change-rental_index">--</span>
+          </div>
+          <div class="card-sparkline-container" id="spark-rental_index"></div>
+        </div>
+      </div>
+
+      <div class="card" id="card-opr" tabindex="0">
+        <div class="card-inner">
+          <div class="card-header">
+            <span class="card-code">OPR</span>
+          </div>
+          <h3 class="card-name">Overnight Policy Rate</h3>
+          <div class="card-body">
+            <div class="card-value-container">
+              <span class="card-value" id="val-opr">--</span>
+              <span class="card-trend" id="trend-opr"></span>
+            </div>
+            <span class="card-change" id="change-opr">--</span>
+          </div>
+          <div class="card-sparkline-container" id="spark-opr"></div>
+        </div>
+      </div>
+
+      <div class="card" id="card-gdp_deflator" tabindex="0">
+        <div class="card-inner">
+          <div class="card-header">
+            <span class="card-code">GDP Defl</span>
+          </div>
+          <h3 class="card-name">GDP Deflator</h3>
+          <div class="card-body">
+            <div class="card-value-container">
+              <span class="card-value" id="val-gdp_deflator">--</span>
+              <span class="card-trend" id="trend-gdp_deflator"></span>
+            </div>
+            <span class="card-change" id="change-gdp_deflator">--</span>
+          </div>
+          <div class="card-sparkline-container" id="spark-gdp_deflator"></div>
+        </div>
+      </div>
+
+      <!-- Row 3 -->
+      <div class="card" id="card-import_index" tabindex="0">
+        <div class="card-inner">
+          <div class="card-header">
+            <span class="card-code">IMPx</span>
+          </div>
+          <h3 class="card-name">Import Price Index</h3>
+          <div class="card-body">
+            <div class="card-value-container">
+              <span class="card-value" id="val-import_index">--</span>
+              <span class="card-trend" id="trend-import_index"></span>
+            </div>
+            <span class="card-change" id="change-import_index">--</span>
+          </div>
+          <div class="card-sparkline-container" id="spark-import_index"></div>
+        </div>
+      </div>
+
+      <div class="card" id="card-export_index" tabindex="0">
+        <div class="card-inner">
+          <div class="card-header">
+            <span class="card-code">EXPx</span>
+          </div>
+          <h3 class="card-name">Export Price Index</h3>
+          <div class="card-body">
+            <div class="card-value-container">
+              <span class="card-value" id="val-export_index">--</span>
+              <span class="card-trend" id="trend-export_index"></span>
+            </div>
+            <span class="card-change" id="change-export_index">--</span>
+          </div>
+          <div class="card-sparkline-container" id="spark-export_index"></div>
+        </div>
+      </div>
+
+      <div class="card" id="card-terms_of_trade" tabindex="0">
+        <div class="card-inner">
+          <div class="card-header">
+            <span class="card-code">TOT</span>
+          </div>
+          <h3 class="card-name">Terms of Trade</h3>
+          <div class="card-body">
+            <div class="card-value-container">
+              <span class="card-value" id="val-terms_of_trade">--</span>
+              <span class="card-trend" id="trend-terms_of_trade"></span>
+            </div>
+            <span class="card-change" id="change-terms_of_trade">--</span>
+          </div>
+          <div class="card-sparkline-container" id="spark-terms_of_trade"></div>
+        </div>
+      </div>
+
+      <div class="card" id="card-iksh" tabindex="0">
+        <div class="card-inner">
+          <div class="card-header">
+            <span class="card-code">IKSH</span>
+          </div>
+          <h3 class="card-name">Cost of Living Index</h3>
+          <div class="card-body">
+            <div class="card-value-container">
+              <span class="card-value" id="val-iksh">--</span>
+              <span class="card-trend" id="trend-iksh"></span>
+            </div>
+            <span class="card-change" id="change-iksh">--</span>
+          </div>
+          <div class="card-sparkline-container" id="spark-iksh"></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Footer Area -->
+    <footer class="app-footer">
+      <p>Data Source Reference: Department of Statistics Malaysia (DOSM) & Bank Negara Malaysia (BNM).</p>
+      <p>Click on any card to view detailed historical charts and statistics.</p>
+    </footer>
+  </div>
+
+  <!-- Settings Modal (Glassmorphic Overlay) -->
+  <div id="settings-modal" class="modal-overlay" aria-hidden="true">
+    <div class="modal-content glass-panel">
+      <button class="modal-close" id="close-settings" aria-label="Close settings">&times;</button>
+      <h2>⚙️ Google Sheets Integration</h2>
+      
+      <div class="modal-body-section">
+        <p>Sync your dashboard with live data stored in a Google Sheet. Follow the instructions below to link your spreadsheet:</p>
+        
+        <ol class="instructions-list">
+          <li>Create a Google Sheet and share it as <strong>"Anyone with the link can view"</strong> (click Share in top right). No need to publish it to the web!</li>
+          <li>For each indicator you want to customize, create a sheet tab named exactly after its key (e.g. <code>headline_inflation</code>, <code>bci</code>, <code>iksh</code>).</li>
+          <li>In each tab, create two columns named **<code>date</code>** and **<code>value</code>**.
+            <ul>
+              <li><strong>date:</strong> Use <code>YYYY-MM</code> (monthly) or <code>YYYY-QX</code> (quarterly) formats.</li>
+              <li><strong>value:</strong> Numerical value (e.g., <code>2.00</code>, <code>104.5</code>).</li>
+            </ul>
+          </li>
+          <li>Copy your Google Sheets browser URL (e.g., <code>https://docs.google.com/spreadsheets/d/.../edit#gid=0</code>) and paste it below.</li>
+          <li>Missing tabs will automatically fall back to realistic mock data so you can build your spreadsheet tab-by-tab!</li>
+        </ol>
+      </div>
+
+      <div class="form-group">
+        <label for="sheet-url-input">Google Sheet URL:</label>
+        <input type="url" id="sheet-url-input" placeholder="https://docs.google.com/spreadsheets/d/SPREADSHEET_ID/edit" autocomplete="off">
+      </div>
+
+      <div class="modal-actions">
+        <button id="use-mock-btn" class="btn btn-secondary">Reset to Mock Data</button>
+        <button id="save-settings-btn" class="btn btn-primary">Save and Sync</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Detail Modal (Interactive Historical Chart) -->
+  <div id="detail-modal" class="modal-overlay" aria-hidden="true">
+    <div class="modal-content detail-content glass-panel">
+      <button class="modal-close" id="close-detail" aria-label="Close modal">&times;</button>
+      
+      <div class="detail-header">
+        <div class="title-wrap">
+          <span id="detail-code" class="card-code">CODE</span>
+          <h2 id="detail-title">Indicator Title</h2>
+        </div>
+        <div class="detail-metric">
+          <div class="metric-big">
+            <span id="detail-value">--</span>
+            <span id="detail-trend-badge" class="trend-badge"></span>
+          </div>
+          <span id="detail-change" class="detail-change">--</span>
+        </div>
+      </div>
+
+      <div class="detail-body">
+        <div class="chart-container">
+          <canvas id="historical-chart"></canvas>
+        </div>
+        
+        <div class="info-section">
+          <h3>About this Indicator</h3>
+          <p id="detail-description">Description of the economic indicator will load here dynamically.</p>
+          
+          <div class="table-wrap">
+            <table id="historical-table">
+              <thead>
+                <tr>
+                  <th>Period</th>
+                  <th>Value</th>
+                </tr>
+              </thead>
+              <tbody id="historical-table-body">
+                <!-- Loaded dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main JavaScript File -->
+  <script src="app.js?v=2"></script>
+</body>
+</html>
