@@ -1,0 +1,687 @@
+/**
+ * Malaysia Macroeconomic Dashboard - Application Logic
+ * Integrates live Google Sheets data and renders interactive visualizations.
+ */
+
+// Application State
+let dashboardData = {};
+let currentSheetUrl = null;
+let activeChart = null;
+
+// Predefined metadata for the 12 indicators (descriptions, units, etc.)
+const indicatorMetadata = {
+  headline_inflation: {
+    name: "Headline Inflation (CPI)",
+    shortName: "CPI",
+    unit: "% y-o-y",
+    description: "The Consumer Price Index (CPI) measures the average change over time in the prices paid by consumers for a market basket of consumer goods and services. A primary metric for tracking general inflation in Malaysia.",
+    color: "#6366f1"
+  },
+  core_inflation: {
+    name: "Core Inflation",
+    shortName: "Core",
+    unit: "% y-o-y",
+    description: "Core inflation excludes volatile components such as fresh food and administered price items (energy, transport), providing a clearer representation of long-term underlying demand inflation.",
+    color: "#a855f7"
+  },
+  ppi: {
+    name: "Producer Price Index (PPI)",
+    shortName: "PPI",
+    unit: "% y-o-y",
+    description: "The Producer Price Index (PPI) measures the average change over time in the selling prices received by domestic producers for their output. It serves as an early indicator of inflation before costs reach consumers.",
+    color: "#6366f1"
+  },
+  bci: {
+    name: "Building Cost Index",
+    shortName: "BCI",
+    unit: "points",
+    description: "The Building Cost Index (BCI), compiled monthly by DOSM, tracks changes in the costs of building materials and labor in the construction industry. Key for tracking cost inflation in building projects.",
+    color: "#06b6d4"
+  },
+  sppi: {
+    name: "Services Producer Price Index",
+    shortName: "SPPI",
+    unit: "points",
+    description: "The Services Producer Price Index (SPPI) measures the change in prices charged by local service industry establishments, capturing inflation pressures in the services sector which represents over half of Malaysia's GDP.",
+    color: "#6366f1"
+  },
+  rental_index: {
+    name: "Rental Index",
+    shortName: "Rent",
+    unit: "points",
+    description: "The Rental Index measures average rental cost movements in key urban areas, providing insights into the real estate market dynamics and household shelter inflation.",
+    color: "#6366f1"
+  },
+  opr: {
+    name: "Overnight Policy Rate (OPR)",
+    shortName: "OPR",
+    unit: "%",
+    description: "The Overnight Policy Rate (OPR) is Bank Negara Malaysia's (BNM) benchmark interest rate. It dictates the rate banks pay for overnight borrowing, directly influencing loans and deposits retail interest rates in the country.",
+    color: "#f59e0b"
+  },
+  gdp_deflator: {
+    name: "GDP Deflator",
+    shortName: "GDP Defl",
+    unit: "points",
+    description: "The GDP Deflator is a comprehensive index that measures price changes of all final goods and services produced domestically. It differs from CPI by including investment goods, government spending, and exports.",
+    color: "#6366f1"
+  },
+  import_index: {
+    name: "Import Price Index (IMPx)",
+    shortName: "IMPx",
+    unit: "points",
+    description: "The Import Price Index tracks monthly changes in the prices of merchandise imports. Significant changes indicate currency fluctuations or imported inflation pressures.",
+    color: "#6366f1"
+  },
+  export_index: {
+    name: "Export Price Index (EXPx)",
+    shortName: "EXPx",
+    unit: "points",
+    description: "The Export Price Index measures price shifts of Malaysian goods sold to international buyers. Crucial for calculating terms of trade and trade balance value changes.",
+    color: "#6366f1"
+  },
+  terms_of_trade: {
+    name: "Terms of Trade (TOT)",
+    shortName: "TOT",
+    unit: "index ratio",
+    description: "Terms of Trade (TOT) is the ratio of export prices to import prices (Export Index / Import Index * 100). Higher ratios mean Malaysia receives more money for its exports compared to the cost of imports.",
+    color: "#6366f1"
+  },
+  iksh: {
+    name: "Cost of Living Index (IKSH)",
+    shortName: "IKSH",
+    unit: "points",
+    description: "Indikator Kos Sara Hidup (IKSH) is a localized index developed by DOSM. It reflects basic household living expenses modeled against household demographics, regional variances, and standard food/services baskets.",
+    color: "#06b6d4"
+  }
+};
+
+// -------------------------------------------------------------
+// App Initialization
+// -------------------------------------------------------------
+document.addEventListener("DOMContentLoaded", () => {
+  setupEventListeners();
+  loadData();
+});
+
+// Setup Event Bindings
+function setupEventListeners() {
+  // Refresh data trigger
+  document.getElementById("refresh-btn").addEventListener("click", loadData);
+
+  // Settings Modal controls
+  const settingsBtn = document.getElementById("settings-btn");
+  const settingsModal = document.getElementById("settings-modal");
+  const closeSettings = document.getElementById("close-settings");
+  const saveSettingsBtn = document.getElementById("save-settings-btn");
+  const useMockBtn = document.getElementById("use-mock-btn");
+
+  const openSettings = () => {
+    document.getElementById("sheet-url-input").value = currentSheetUrl || "";
+    settingsModal.classList.add("active");
+    settingsModal.setAttribute("aria-hidden", "false");
+  };
+
+  const closeSettingsModal = () => {
+    settingsModal.classList.remove("active");
+    settingsModal.setAttribute("aria-hidden", "true");
+  };
+
+  settingsBtn.addEventListener("click", openSettings);
+  document.getElementById("data-status-badge").addEventListener("click", openSettings);
+  closeSettings.addEventListener("click", closeSettingsModal);
+  
+  // Close modal when clicking on dark backdrop
+  settingsModal.addEventListener("click", (e) => {
+    if (e.target === settingsModal) closeSettingsModal();
+  });
+
+  // Save Settings trigger
+  saveSettingsBtn.addEventListener("click", () => {
+    const inputUrl = document.getElementById("sheet-url-input").value.trim();
+    if (inputUrl) {
+      localStorage.setItem("google_sheet_csv_url", inputUrl);
+      currentSheetUrl = inputUrl;
+      closeSettingsModal();
+      loadData();
+    } else {
+      alert("Please enter a valid URL or click 'Reset to Mock Data'");
+    }
+  });
+
+  // Reset/Use Mock Data trigger
+  useMockBtn.addEventListener("click", () => {
+    localStorage.removeItem("google_sheet_csv_url");
+    currentSheetUrl = null;
+    document.getElementById("sheet-url-input").value = "";
+    closeSettingsModal();
+    loadData();
+  });
+
+  // Detail Modal controls
+  const detailModal = document.getElementById("detail-modal");
+  const closeDetail = document.getElementById("close-detail");
+
+  const closeDetailModal = () => {
+    detailModal.classList.remove("active");
+    detailModal.setAttribute("aria-hidden", "true");
+    if (activeChart) {
+      activeChart.destroy();
+      activeChart = null;
+    }
+  };
+
+  closeDetail.addEventListener("click", closeDetailModal);
+  detailModal.addEventListener("click", (e) => {
+    if (e.target === detailModal) closeDetailModal();
+  });
+
+  // Esc key closure for both modals
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      closeSettingsModal();
+      closeDetailModal();
+    }
+  });
+
+  // Card click bindings for detail view
+  Object.keys(indicatorMetadata).forEach(key => {
+    const card = document.getElementById(`card-${key}`);
+    if (card) {
+      card.addEventListener("click", () => showDetailView(key));
+      card.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          showDetailView(key);
+        }
+      });
+    }
+  });
+}
+
+// -------------------------------------------------------------
+// Core Data Fetch & State Management
+// -------------------------------------------------------------
+async function loadData() {
+  updateStatusUI("loading", "Updating data...");
+  currentSheetUrl = localStorage.getItem("google_sheet_csv_url");
+
+  try {
+    if (currentSheetUrl) {
+      await fetchFromGoogleSheets(currentSheetUrl);
+    } else {
+      await fetchMockData();
+    }
+  } catch (error) {
+    console.error("Data load failed: ", error);
+    updateStatusUI("error", "Sync Error (Click to check settings)");
+    // Load mock data as fallback on error
+    await fetchMockData(true);
+  }
+}
+
+// Load Mock Data
+async function fetchMockData(isErrorFallback = false) {
+  try {
+    const response = await fetch("mock_data.json?t=" + new Date().getTime());
+    if (!response.ok) throw new Error("Mock file not found");
+    const mockData = await response.json();
+    dashboardData = mockData;
+    renderDashboard();
+    
+    if (isErrorFallback) {
+      updateStatusUI("error", "Error loading sheet. Using fallback mock data.");
+    } else {
+      updateStatusUI("mock", "Using Local Mock Data");
+    }
+  } catch (e) {
+    console.error("Fallback fetch failed: ", e);
+    updateStatusUI("error", "Critical: Failed to load data sources.");
+  }
+}
+
+// Fetch from Google Sheet CSV
+async function fetchFromGoogleSheets(url) {
+  const spreadsheetId = extractSpreadsheetId(url);
+  if (!spreadsheetId) {
+    throw new Error("Could not extract Spreadsheet ID. Ensure URL matches browser format.");
+  }
+
+  // Load baseline mock data so we have metadata and fallback curves for sheets that are not set up
+  let baselineData = {};
+  try {
+    const mockResponse = await fetch("mock_data.json?t=" + new Date().getTime());
+    if (mockResponse.ok) {
+      baselineData = await mockResponse.json();
+    }
+  } catch (e) {
+    console.warn("Failed to load baseline mock data:", e);
+  }
+
+  const keys = Object.keys(indicatorMetadata);
+  
+  // Stagger fetches slightly (e.g. 50ms interval) to prevent Google API rate limiter triggers
+  const fetchPromises = keys.map(async (key, idx) => {
+    await new Promise(resolve => setTimeout(resolve, idx * 50));
+    const sheetName = encodeURIComponent(key);
+    const fetchUrl = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/gviz/tq?tqx=out:csv&sheet=${sheetName}`;
+    
+    try {
+      const response = await fetch(fetchUrl);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const csvText = await response.text();
+      const history = parseSheetCSV(csvText);
+      
+      if (history.length === 0) {
+        return { key, success: false, reason: "No data rows found" };
+      }
+      return { key, history, success: true };
+    } catch (error) {
+      return { key, success: false, reason: error.message };
+    }
+  });
+
+  const results = await Promise.all(fetchPromises);
+  const updatedData = {};
+  let successfulCount = 0;
+
+  results.forEach(res => {
+    const key = res.key;
+    const meta = indicatorMetadata[key];
+    const baseline = baselineData[key] || {};
+
+    if (res.success && res.history.length > 0) {
+      successfulCount++;
+      const history = res.history;
+      // Sort history chronologically
+      history.sort((a, b) => a.date.localeCompare(b.date));
+
+      const latest = history[history.length - 1];
+      const previous = history.length > 1 ? history[history.length - 2] : null;
+      
+      const valNum = latest.value;
+      const displayVal = valNum + (meta.unit === "%" || meta.unit.startsWith("%") ? "%" : "");
+      
+      let trend = "stable";
+      let changeText = "No previous period";
+      
+      if (previous) {
+        const diff = valNum - previous.value;
+        const diffAbs = Math.abs(diff).toFixed(2);
+        
+        if (diff > 0.005) {
+          trend = "up";
+          changeText = `+${diffAbs} ${meta.unit.replace('% ', '')} vs previous period`;
+        } else if (diff < -0.005) {
+          trend = "down";
+          changeText = `-${diffAbs} ${meta.unit.replace('% ', '')} vs previous period`;
+        } else {
+          trend = "stable";
+          changeText = `Unchanged vs previous period`;
+        }
+      }
+
+      updatedData[key] = {
+        key: key,
+        name: meta.name,
+        shortName: meta.shortName,
+        currentValue: displayVal,
+        unit: meta.unit,
+        trend: trend,
+        change: changeText,
+        description: meta.description,
+        history: history,
+        isLive: true
+      };
+    } else {
+      console.log(`Using mock fallback for "${key}" because: ${res.reason}`);
+      updatedData[key] = {
+        ...baseline,
+        isLive: false
+      };
+    }
+  });
+
+  dashboardData = updatedData;
+  renderDashboard();
+  
+  if (successfulCount > 0) {
+    updateStatusUI("live", `Live: ${successfulCount}/${keys.length} sheets loaded`);
+  } else {
+    throw new Error("No custom sheets could be loaded from your spreadsheet. Check your sheet names.");
+  }
+}
+
+// Extract Spreadsheet ID from standard Google Sheets URL
+function extractSpreadsheetId(url) {
+  const matches = url.match(/\/d\/([a-zA-Z0-9-_]+)/);
+  return matches ? matches[1] : null;
+}
+
+// -------------------------------------------------------------
+// CSV Parsing & Data Processing
+// -------------------------------------------------------------
+function parseSheetCSV(csvText) {
+  const lines = csvText.split(/\r?\n/);
+  if (lines.length <= 1) return [];
+
+  // Parse header line (Google Sheets gviz/tq CSV returns columns wrapped in quotes: "date","value")
+  const headers = lines[0].split(',').map(h => h.replace(/"/g, '').trim().toLowerCase());
+  const dateIdx = headers.indexOf('date');
+  const valueIdx = headers.indexOf('value');
+
+  // Fallback to columns 0 and 1 if standard headers "date" and "value" are not found
+  if (dateIdx === -1 || valueIdx === -1) {
+    return parseSheetCSVFallback(lines);
+  }
+
+  const history = [];
+  for (let i = 1; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (!line) continue;
+
+    const parts = splitCSVLine(line).map(p => p.replace(/"/g, '').trim());
+    if (parts.length <= Math.max(dateIdx, valueIdx)) continue;
+
+    const dateVal = parts[dateIdx];
+    const parsedVal = parseFloat(parts[valueIdx]);
+
+    if (dateVal && !isNaN(parsedVal)) {
+      history.push({
+        date: dateVal,
+        value: parsedVal
+      });
+    }
+  }
+  return history;
+}
+
+function parseSheetCSVFallback(lines) {
+  const history = [];
+  for (let i = 1; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (!line) continue;
+
+    const parts = splitCSVLine(line).map(p => p.replace(/"/g, '').trim());
+    if (parts.length < 2) continue;
+
+    const dateVal = parts[0];
+    const parsedVal = parseFloat(parts[1]);
+
+    if (dateVal && !isNaN(parsedVal)) {
+      history.push({
+        date: dateVal,
+        value: parsedVal
+      });
+    }
+  }
+  return history;
+}
+
+// Helper to safely split lines containing potential quote marks
+function splitCSVLine(line) {
+  const result = [];
+  let insideQuote = false;
+  let currentPart = '';
+  
+  for (let char of line) {
+    if (char === '"') {
+      insideQuote = !insideQuote;
+    } else if (char === ',' && !insideQuote) {
+      result.push(currentPart);
+      currentPart = '';
+    } else {
+      currentPart += char;
+    }
+  }
+  result.push(currentPart);
+  return result;
+}
+
+// -------------------------------------------------------------
+// UI Rendering Logic
+// -------------------------------------------------------------
+function renderDashboard() {
+  Object.keys(dashboardData).forEach(key => {
+    const data = dashboardData[key];
+    
+    // Update value element
+    const valEl = document.getElementById(`val-${key}`);
+    if (valEl) valEl.textContent = data.currentValue;
+
+    // Update change description
+    const changeEl = document.getElementById(`change-${key}`);
+    if (changeEl) changeEl.textContent = data.change;
+
+    // Update trend arrow
+    const trendEl = document.getElementById(`trend-${key}`);
+    if (trendEl) {
+      trendEl.className = "card-trend";
+      if (data.trend === "up") {
+        trendEl.classList.add("trend-up");
+        trendEl.innerHTML = `▲`;
+      } else if (data.trend === "down") {
+        trendEl.classList.add("trend-down");
+        trendEl.innerHTML = `▼`;
+      } else {
+        trendEl.classList.add("trend-stable");
+        trendEl.innerHTML = `●`;
+      }
+    }
+
+    // Render Sparklines
+    renderSparkline(`spark-${key}`, data.history, data.trend, indicatorMetadata[key].color);
+  });
+}
+
+// Generate inline SVG sparkline
+function renderSparkline(elementId, history, trend, color) {
+  const container = document.getElementById(elementId);
+  if (!container) return;
+  if (!history || history.length < 2) {
+    container.innerHTML = `<span style="font-size: 11px; color: var(--text-muted);">Awaiting data history</span>`;
+    return;
+  }
+
+  const width = container.clientWidth || 240;
+  const height = 50;
+  const values = history.map(h => h.value);
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const range = max - min === 0 ? 1 : max - min;
+
+  // Map values to coordinates
+  const points = history.map((h, i) => {
+    const x = (i / (history.length - 1)) * width;
+    // Invert Y coordinate since SVG (0,0) is top-left
+    const y = height - ((h.value - min) / range) * (height - 12) - 6;
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  });
+
+  const pathData = `M ${points.join(' L ')}`;
+  
+  // Decide stroke color based on trend
+  let strokeColor = color || "var(--primary)";
+  if (trend === "up") strokeColor = "var(--accent-emerald)";
+  if (trend === "down") strokeColor = "var(--accent-rose)";
+  if (trend === "stable") strokeColor = "var(--text-muted)";
+
+  const svgHtml = `
+    <svg class="sparkline-svg" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="grad-${elementId}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${strokeColor}" stop-opacity="0.25" />
+          <stop offset="100%" stop-color="${strokeColor}" stop-opacity="0.0" />
+        </linearGradient>
+      </defs>
+      <!-- Area fill underneath the sparkline path -->
+      <path class="sparkline-gradient" d="${pathData} L ${width},${height} L 0,${height} Z" fill="url(#grad-${elementId})"></path>
+      <!-- Blur glow path -->
+      <path class="sparkline-path-glow" d="${pathData}" stroke="${strokeColor}"></path>
+      <!-- Core trendline path -->
+      <path class="sparkline-path" d="${pathData}" stroke="${strokeColor}"></path>
+    </svg>
+  `;
+
+  container.innerHTML = svgHtml;
+}
+
+// -------------------------------------------------------------
+// Detail Modal Presentation (Chart.js Rendering)
+// -------------------------------------------------------------
+function showDetailView(key) {
+  const data = dashboardData[key];
+  if (!data) return;
+
+  const detailModal = document.getElementById("detail-modal");
+  
+  // Populate text contents
+  document.getElementById("detail-code").textContent = data.shortName;
+  document.getElementById("detail-title").textContent = data.name;
+  document.getElementById("detail-value").textContent = data.currentValue;
+  document.getElementById("detail-description").textContent = data.description;
+  document.getElementById("detail-change").textContent = data.change;
+
+  // Detail Modal badge styling
+  const badge = document.getElementById("detail-trend-badge");
+  badge.textContent = data.trend === "up" ? "UP" : data.trend === "down" ? "DOWN" : "STABLE";
+  badge.className = "trend-badge";
+  if (data.trend === "up") badge.classList.add("trend-badge-up");
+  else if (data.trend === "down") badge.classList.add("trend-badge-down");
+  else badge.classList.add("trend-badge-stable");
+
+  // Populate data tables
+  const tbody = document.getElementById("historical-table-body");
+  tbody.innerHTML = "";
+  
+  // Display rows reverse chronological order (latest first)
+  const reversedHistory = [...data.history].reverse();
+  reversedHistory.forEach(item => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${item.date}</td>
+      <td style="font-weight: 600;">${item.value}${data.unit.includes('%') ? '%' : ''}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  // Activate Modal overlay
+  detailModal.classList.add("active");
+  detailModal.setAttribute("aria-hidden", "false");
+
+  // Render Line Chart
+  renderChart(data);
+}
+
+// Render historical line chart using Chart.js inside the detail modal
+function renderChart(data) {
+  const ctx = document.getElementById("historical-chart").getContext("2d");
+  
+  if (activeChart) {
+    activeChart.destroy();
+  }
+
+  const labels = data.history.map(item => item.date);
+  const values = data.history.map(item => item.value);
+
+  // Decide theme accent colors
+  let lineColor = indicatorMetadata[data.key].color || "#6366f1";
+  if (data.trend === "up") lineColor = "#10b981";
+  if (data.trend === "down") lineColor = "#f43f5e";
+
+  // Create gradient fill underneath the line
+  const gradient = ctx.createLinearGradient(0, 0, 0, 300);
+  gradient.addColorStop(0, hexToRgba(lineColor, 0.3));
+  gradient.addColorStop(1, hexToRgba(lineColor, 0.0));
+
+  activeChart = new Chart(ctx, {
+    type: "line",
+    data: {
+      labels: labels,
+      datasets: [{
+        label: data.name,
+        data: values,
+        borderColor: lineColor,
+        borderWidth: 3,
+        pointBackgroundColor: lineColor,
+        pointBorderColor: "#ffffff",
+        pointBorderWidth: 1.5,
+        pointRadius: 4,
+        pointHoverRadius: 6,
+        tension: 0.35,
+        fill: true,
+        backgroundColor: gradient
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: "rgba(15, 23, 42, 0.95)",
+          titleColor: "#ffffff",
+          bodyColor: "#e2e8f0",
+          borderColor: "rgba(255,255,255,0.08)",
+          borderWidth: 1,
+          padding: 12,
+          cornerRadius: 8,
+          font: { family: "Plus Jakarta Sans" }
+        }
+      },
+      scales: {
+        x: {
+          grid: { color: "rgba(255,255,255,0.04)" },
+          ticks: { color: "#94a3b8", font: { family: "Plus Jakarta Sans" } }
+        },
+        y: {
+          grid: { color: "rgba(255,255,255,0.04)" },
+          ticks: { color: "#94a3b8", font: { family: "Plus Jakarta Sans" } }
+        }
+      }
+    }
+  });
+}
+
+// -------------------------------------------------------------
+// Utilities
+// -------------------------------------------------------------
+
+// Utility helper to convert hex codes to rgba
+function hexToRgba(hex, alpha) {
+  // Handle CSS variable names if passed
+  if (hex.startsWith("var")) {
+    if (hex.includes("emerald")) return `rgba(16, 185, 129, ${alpha})`;
+    if (hex.includes("rose")) return `rgba(244, 63, 94, ${alpha})`;
+    if (hex.includes("amber")) return `rgba(245, 158, 11, ${alpha})`;
+    if (hex.includes("cyan")) return `rgba(6, 182, 212, ${alpha})`;
+    return `rgba(99, 102, 241, ${alpha})`; // Default primary
+  }
+
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+// Updates the data status UI elements in the Header
+function updateStatusUI(status, text) {
+  const badge = document.getElementById("data-status-badge");
+  const textEl = document.getElementById("data-status-text");
+
+  if (!badge || !textEl) return;
+
+  textEl.textContent = text;
+  badge.className = "status-badge"; // Clear classes
+
+  if (status === "live") {
+    badge.classList.add("status-live");
+  } else if (status === "mock") {
+    badge.classList.add("status-mock");
+  } else if (status === "error") {
+    badge.classList.add("status-error");
+  } else if (status === "loading") {
+    // Add temporary loading animations if needed
+    badge.classList.add("status-mock");
+  }
+}

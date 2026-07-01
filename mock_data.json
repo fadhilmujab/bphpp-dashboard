@@ -1,0 +1,261 @@
+{
+  "headline_inflation": {
+    "key": "headline_inflation",
+    "name": "Headline Inflation (CPI)",
+    "shortName": "CPI",
+    "currentValue": "2.0%",
+    "unit": "% y-o-y",
+    "trend": "down",
+    "change": "-0.2% vs last month",
+    "description": "The Consumer Price Index (CPI) measures the average change over time in the prices paid by consumers for a market basket of consumer goods and services.",
+    "history": [
+      {"date": "2025-06", "value": 2.0},
+      {"date": "2025-07", "value": 2.1},
+      {"date": "2025-08", "value": 2.0},
+      {"date": "2025-09", "value": 1.9},
+      {"date": "2025-10", "value": 2.2},
+      {"date": "2025-11", "value": 2.4},
+      {"date": "2025-12", "value": 2.5},
+      {"date": "2026-01", "value": 2.3},
+      {"date": "2026-02", "value": 2.1},
+      {"date": "2026-03", "value": 2.0},
+      {"date": "2026-04", "value": 2.1},
+      {"date": "2026-05", "value": 2.0}
+    ]
+  },
+  "core_inflation": {
+    "key": "core_inflation",
+    "name": "Core Inflation",
+    "shortName": "Core",
+    "currentValue": "1.8%",
+    "unit": "% y-o-y",
+    "trend": "stable",
+    "change": "0.0% vs last month",
+    "description": "Core inflation excludes volatile items such as fresh food and energy, offering a clearer picture of underlying long-term inflation trends.",
+    "history": [
+      {"date": "2025-06", "value": 1.9},
+      {"date": "2025-07", "value": 1.8},
+      {"date": "2025-08", "value": 1.8},
+      {"date": "2025-09", "value": 1.7},
+      {"date": "2025-10", "value": 1.7},
+      {"date": "2025-11", "value": 1.9},
+      {"date": "2025-12", "value": 2.0},
+      {"date": "2026-01", "value": 1.9},
+      {"date": "2026-02", "value": 1.8},
+      {"date": "2026-03", "value": 1.8},
+      {"date": "2026-04", "value": 1.8},
+      {"date": "2026-05", "value": 1.8}
+    ]
+  },
+  "ppi": {
+    "key": "ppi",
+    "name": "Producer Price Index (PPI)",
+    "shortName": "PPI",
+    "currentValue": "1.2%",
+    "unit": "% y-o-y",
+    "trend": "up",
+    "change": "+0.4% vs last month",
+    "description": "The Producer Price Index (PPI) measures the average change over time in the selling prices received by domestic producers for their output.",
+    "history": [
+      {"date": "2025-06", "value": 0.5},
+      {"date": "2025-07", "value": 0.6},
+      {"date": "2025-08", "value": 0.3},
+      {"date": "2025-09", "value": -0.1},
+      {"date": "2025-10", "value": 0.2},
+      {"date": "2025-11", "value": 0.5},
+      {"date": "2025-12", "value": 0.8},
+      {"date": "2026-01", "value": 0.9},
+      {"date": "2026-02", "value": 1.1},
+      {"date": "2026-03", "value": 1.0},
+      {"date": "2026-04", "value": 0.8},
+      {"date": "2026-05", "value": 1.2}
+    ]
+  },
+  "bci": {
+    "key": "bci",
+    "name": "Building Cost Index",
+    "shortName": "BCI",
+    "currentValue": "104.5",
+    "unit": "points",
+    "trend": "up",
+    "change": "+2.3 pts vs last quarter",
+    "description": "The Building Cost Index (BCI), compiled monthly by DOSM, tracks changes in the costs of building materials and labor in the construction industry. Key for tracking cost inflation in building projects.",
+    "history": [
+      {"date": "2025-Q1", "value": 98.2},
+      {"date": "2025-Q2", "value": 99.5},
+      {"date": "2025-Q3", "value": 101.2},
+      {"date": "2025-Q4", "value": 102.0},
+      {"date": "2026-Q1", "value": 102.2},
+      {"date": "2026-Q2", "value": 104.5}
+    ]
+  },
+  "sppi": {
+    "key": "sppi",
+    "name": "Services Producer Price Index",
+    "shortName": "SPPI",
+    "currentValue": "108.6",
+    "unit": "points",
+    "trend": "up",
+    "change": "+0.3% vs last quarter",
+    "description": "The Services Producer Price Index (SPPI) measures the average change in the prices charged by the local services sector (e.g., transport, food & beverage, and communications).",
+    "history": [
+      {"date": "2025-Q1", "value": 107.1},
+      {"date": "2025-Q2", "value": 107.4},
+      {"date": "2025-Q3", "value": 107.8},
+      {"date": "2025-Q4", "value": 108.0},
+      {"date": "2026-Q1", "value": 108.3},
+      {"date": "2026-Q2", "value": 108.6}
+    ]
+  },
+  "rental_index": {
+    "key": "rental_index",
+    "name": "Rental Index",
+    "shortName": "Rent",
+    "currentValue": "109.2",
+    "unit": "points",
+    "trend": "up",
+    "change": "+0.5% vs last quarter",
+    "description": "The Rental Index tracks average changes in housing rental rates across urban centers, reflecting structural cost shifts in housing.",
+    "history": [
+      {"date": "2025-Q1", "value": 106.8},
+      {"date": "2025-Q2", "value": 107.3},
+      {"date": "2025-Q3", "value": 107.9},
+      {"date": "2025-Q4", "value": 108.4},
+      {"date": "2026-Q1", "value": 108.7},
+      {"date": "2026-Q2", "value": 109.2}
+    ]
+  },
+  "opr": {
+    "key": "opr",
+    "name": "Overnight Policy Rate (OPR)",
+    "shortName": "OPR",
+    "currentValue": "3.00%",
+    "unit": "%",
+    "trend": "stable",
+    "change": "Unchanged",
+    "description": "The Overnight Policy Rate (OPR) is the benchmark interest rate set by Bank Negara Malaysia (BNM) to guide monetary policy and maintain price stability.",
+    "history": [
+      {"date": "2025-06", "value": 3.00},
+      {"date": "2025-08", "value": 3.00},
+      {"date": "2025-10", "value": 3.00},
+      {"date": "2025-12", "value": 3.00},
+      {"date": "2026-02", "value": 3.00},
+      {"date": "2026-04", "value": 3.00},
+      {"date": "2026-06", "value": 3.00}
+    ]
+  },
+  "gdp_deflator": {
+    "key": "gdp_deflator",
+    "name": "GDP Deflator",
+    "shortName": "GDP Defl",
+    "currentValue": "112.4",
+    "unit": "points",
+    "trend": "up",
+    "change": "+0.7% vs last quarter",
+    "description": "The Gross Domestic Product (GDP) Deflator measures the level of prices of all new, domestically produced, final goods and services in an economy.",
+    "history": [
+      {"date": "2025-Q1", "value": 109.8},
+      {"date": "2025-Q2", "value": 110.5},
+      {"date": "2025-Q3", "value": 111.1},
+      {"date": "2025-Q4", "value": 111.5},
+      {"date": "2026-Q1", "value": 111.7},
+      {"date": "2026-Q2", "value": 112.4}
+    ]
+  },
+  "import_index": {
+    "key": "import_index",
+    "name": "Import Price Index (IMPx)",
+    "shortName": "IMPx",
+    "currentValue": "116.8",
+    "unit": "points",
+    "trend": "down",
+    "change": "-0.3% vs last month",
+    "description": "The Import Price Index (IMPx) measures changes in the prices of goods imported into Malaysia from other nations.",
+    "history": [
+      {"date": "2025-06", "value": 115.2},
+      {"date": "2025-07", "value": 116.0},
+      {"date": "2025-08", "value": 116.5},
+      {"date": "2025-09", "value": 117.2},
+      {"date": "2025-10", "value": 117.8},
+      {"date": "2025-11", "value": 118.0},
+      {"date": "2025-12", "value": 117.5},
+      {"date": "2026-01", "value": 117.1},
+      {"date": "2026-02", "value": 116.9},
+      {"date": "2026-03", "value": 116.7},
+      {"date": "2026-04", "value": 117.1},
+      {"date": "2026-05", "value": 116.8}
+    ]
+  },
+  "export_index": {
+    "key": "export_index",
+    "name": "Export Price Index (EXPx)",
+    "shortName": "EXPx",
+    "currentValue": "119.5",
+    "unit": "points",
+    "trend": "up",
+    "change": "+0.2% vs last month",
+    "description": "The Export Price Index (EXPx) measures changes in the prices of goods exported from Malaysia to international markets.",
+    "history": [
+      {"date": "2025-06", "value": 117.0},
+      {"date": "2025-07", "value": 117.5},
+      {"date": "2025-08", "value": 117.8},
+      {"date": "2025-09", "value": 118.1},
+      {"date": "2025-10", "value": 118.4},
+      {"date": "2025-11", "value": 118.9},
+      {"date": "2025-12", "value": 119.0},
+      {"date": "2026-01", "value": 119.1},
+      {"date": "2026-02", "value": 119.3},
+      {"date": "2026-03", "value": 119.2},
+      {"date": "2026-04", "value": 119.3},
+      {"date": "2026-05", "value": 119.5}
+    ]
+  },
+  "terms_of_trade": {
+    "key": "terms_of_trade",
+    "name": "Terms of Trade (TOT)",
+    "shortName": "TOT",
+    "currentValue": "102.3",
+    "unit": "index ratio",
+    "trend": "up",
+    "change": "+0.5% vs last month",
+    "description": "Terms of Trade (TOT) represents the ratio of Export Price Index to Import Price Index (EXPx / IMPx * 100). Higher values indicate a nation is generating more wealth from its exports relative to import costs.",
+    "history": [
+      {"date": "2025-06", "value": 101.6},
+      {"date": "2025-07", "value": 101.3},
+      {"date": "2025-08", "value": 101.1},
+      {"date": "2025-09", "value": 100.8},
+      {"date": "2025-10", "value": 100.5},
+      {"date": "2025-11", "value": 100.8},
+      {"date": "2025-12", "value": 101.3},
+      {"date": "2026-01", "value": 101.7},
+      {"date": "2026-02", "value": 102.1},
+      {"date": "2026-03", "value": 102.1},
+      {"date": "2026-04", "value": 101.9},
+      {"date": "2026-05", "value": 102.3}
+    ]
+  },
+  "iksh": {
+    "key": "iksh",
+    "name": "Cost of Living Index (IKSH)",
+    "shortName": "IKSH",
+    "currentValue": "103.8",
+    "unit": "points",
+    "trend": "up",
+    "change": "+0.2% vs last month",
+    "description": "Indikator Kos Sara Hidup (IKSH) is DOSM's newly established indicator to evaluate household living expenses based on region, locality, and family size.",
+    "history": [
+      {"date": "2025-06", "value": 101.2},
+      {"date": "2025-07", "value": 101.5},
+      {"date": "2025-08", "value": 101.8},
+      {"date": "2025-09", "value": 102.1},
+      {"date": "2025-10", "value": 102.5},
+      {"date": "2025-11", "value": 102.9},
+      {"date": "2025-12", "value": 103.2},
+      {"date": "2026-01", "value": 103.4},
+      {"date": "2026-02", "value": 103.6},
+      {"date": "2026-03", "value": 103.5},
+      {"date": "2026-04", "value": 103.6},
+      {"date": "2026-05", "value": 103.8}
+    ]
+  }
+}
